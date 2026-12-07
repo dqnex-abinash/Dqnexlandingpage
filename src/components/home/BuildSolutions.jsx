@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
 import websiteIcon from "../../assets/Dqnex landing page images/Icon images/image 15.png";
 import mobileIcon from "../../assets/Dqnex landing page images/Icon images/Transparent cyan phone line-art icon-1.png";
 import platformIcon from "../../assets/Dqnex landing page images/Icon images/Hollow cyan browser window icon-2.png";
@@ -8,24 +7,24 @@ import platformIcon from "../../assets/Dqnex landing page images/Icon images/Hol
 const solutionColumns = [
   {
     icon: websiteIcon,
-    title: "Custom Websites",
-    desc: "Fast, responsive, conversion-focused websites built to showcase your brand and make it easy for customers to connect.",
-    cta: "Explore Websites",
-    href: "/services/engineering",
+    title: "Websites",
+    desc: "Give customers a clear view of what you offer, with a straightforward site or an interactive experience.",
+    cta: "Explore website concepts →",
+    href: "/#product-previews",
   },
   {
     icon: mobileIcon,
-    title: "Web & Mobile Applications",
-    desc: "Scalable portals, dashboards, and mobile apps designed around real workflows for your customers and internal teams.",
-    cta: "Explore Applications",
-    href: "/services/advisory",
+    title: "Mobile apps",
+    desc: "Help customers or staff check information, submit requests, or update a task when they are on the move.",
+    cta: "Discuss a web application →",
+    href: "/#enquiry",
   },
   {
     icon: platformIcon,
-    title: "DQNeX Platforms",
-    desc: "Purpose-built enterprise software for manufacturing ERP and automated verification—ready to deploy and customize.",
-    cta: "Explore Platforms",
-    href: "/platforms/erpnex",
+    title: "Web applications",
+    desc: "Give your team a shared place to handle requests, track progress, and see what needs attention.",
+    cta: "Discuss a web application →",
+    href: "/#enquiry",
   },
 ];
 
@@ -53,18 +52,18 @@ const BuildSolutions = () => {
         </div>
 
         {/* 3-Column Divided Grid */}
-        <div className="mt-16 grid grid-cols-1 divide-y divide-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="mt-16 grid grid-cols-1 divide-y divide-white/15 md:grid-cols-3 md:divide-x md:divide-y-0">
           {solutionColumns.map((col) => (
             <div
               key={col.title}
               className="flex flex-col items-start px-2 py-8 md:px-10 md:py-4"
             >
               {/* Glowing Icon */}
-              <div className="flex h-14 items-center">
+              <div className="flex h-[74px] items-center">
                 <img
                   src={col.icon}
                   alt={col.title}
-                  className="h-14 w-14 object-contain drop-shadow-[0_0_18px_rgba(56,189,248,0.4)]"
+                  className="h-[74px] w-[74px] object-contain drop-shadow-[0_0_20px_rgba(56,189,248,0.45)]"
                 />
               </div>
 
@@ -72,16 +71,15 @@ const BuildSolutions = () => {
                 {col.title}
               </h3>
 
-              <p className="mt-3 text-[15px] leading-[1.6] text-white/70">
+              <p className="mt-3 text-[14.5px] leading-[1.6] text-white/65">
                 {col.desc}
               </p>
 
               <Link
                 to={col.href}
-                className="group mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#78a6f7] transition-colors hover:text-white"
+                className="mt-6 inline-flex items-center text-[14px] font-semibold text-white transition-colors hover:text-[#78a6f7]"
               >
-                <span>{col.cta}</span>
-                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                {col.cta}
               </Link>
             </div>
           ))}

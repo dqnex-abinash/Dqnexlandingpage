@@ -51,7 +51,7 @@ const SCALE_GROWTH = 0.46; // extra height scale towards the edges
 const SCALE_CURVE = 1.35;
 const MAX_TILT_DEG = 62; // inward tilt at the edges
 const PERSPECTIVE_PX = 260; // smaller = stronger 3D
-const SPEED_PX_PER_SEC = 22;
+const SPEED_PX_PER_SEC = 34;
 
 const HeroSection = () => {
   const stageRef = useRef(null);
@@ -65,6 +65,20 @@ const HeroSection = () => {
     let lastTime = performance.now();
     let rafId;
     let appliedK = 0;
+    let vw = stage.clientWidth || window.innerWidth || 1280;
+    const isVisibleArr = new Array(N).fill(false);
+    const zIndexArr = new Array(N).fill("");
+
+    const updateViewport = () => {
+      vw = stage.clientWidth || window.innerWidth || 1280;
+    };
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(updateViewport)
+        : null;
+    if (resizeObserver) resizeObserver.observe(stage);
+    window.addEventListener("resize", updateViewport, { passive: true });
 
     const applySizes = (k) => {
       if (k === appliedK) return;
@@ -105,7 +119,7 @@ const HeroSection = () => {
         (WIDTH_CENTER + WIDTH_EDGE_GAIN * Math.pow(Math.min(n, 1.1), 1.3)) * k;
       let lo = 0.1;
       let hi = 2.2;
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 14; i++) {
         const mid = (lo + hi) / 2;
         const e = edges(X, cx, mid, k);
         if (e.R - e.L > target) hi = mid;
@@ -118,7 +132,7 @@ const HeroSection = () => {
     const solveRight = (prevR, cx, k) => {
       let X = prevR + (GAP + WIDTH_CENTER / 2) * k;
       let e = fit(X, cx, k);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 8; i++) {
         X += prevR + GAP * k - e.L;
         e = fit(X, cx, k);
       }
@@ -127,7 +141,7 @@ const HeroSection = () => {
     const solveLeft = (prevL, cx, k) => {
       let X = prevL - (GAP + WIDTH_CENTER / 2) * k;
       let e = fit(X, cx, k);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 8; i++) {
         X += prevL - GAP * k - e.R;
         e = fit(X, cx, k);
       }
@@ -135,10 +149,9 @@ const HeroSection = () => {
     };
 
     const tick = (now) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.min(0.033, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const vw = stage.clientWidth || window.innerWidth || 1280;
       const cx = vw / 2;
       const k = vw < 640 ? 0.72 : 1;
       applySizes(k);
@@ -170,9 +183,7 @@ const HeroSection = () => {
         if (Math.abs(r.X) > cx * 1.7) break;
       }
 
-      cardRefs.current.forEach((card) => {
-        if (card) card.style.visibility = "hidden";
-      });
+      const nextVisible = new Set();
 
       Object.keys(placed).forEach((key) => {
         const j = Number(key);
@@ -181,16 +192,36 @@ const HeroSection = () => {
         const idx = (((base + j) % N) + N) % N;
         const card = cardRefs.current[idx];
         if (!card) return;
-        card.style.visibility = "visible";
-        card.style.transform = `translate3d(${(cx + X).toFixed(1)}px, 0, 0) translate(-50%, -50%) rotateY(${((e.phi * 180) / Math.PI).toFixed(2)}deg) scale(${(e.s * e.sx).toFixed(3)}, ${e.s.toFixed(3)})`;
-        card.style.zIndex = String(Math.round(e.s * 50));
+        nextVisible.add(idx);
+        if (!isVisibleArr[idx]) {
+          card.style.visibility = "visible";
+          isVisibleArr[idx] = true;
+        }
+        const zStr = String(Math.round(e.s * 50));
+        if (zIndexArr[idx] !== zStr) {
+          card.style.zIndex = zStr;
+          zIndexArr[idx] = zStr;
+        }
+        card.style.transform = `translate3d(${(cx + X).toFixed(3)}px, 0, 0) translate(-50%, -50%) rotateY(${((e.phi * 180) / Math.PI).toFixed(3)}deg) scale(${(e.s * e.sx).toFixed(4)}, ${e.s.toFixed(4)})`;
       });
+
+      for (let i = 0; i < N; i++) {
+        if (!nextVisible.has(i) && isVisibleArr[i]) {
+          const card = cardRefs.current[i];
+          if (card) card.style.visibility = "hidden";
+          isVisibleArr[i] = false;
+        }
+      }
 
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (resizeObserver) resizeObserver.disconnect();
+      window.removeEventListener("resize", updateViewport);
+    };
   }, []);
 
   return (
@@ -246,11 +277,13 @@ const HeroSection = () => {
             ref={(el) => {
               cardRefs.current[idx] = el;
             }}
-            className="absolute left-0 top-1/2 flex flex-col items-center justify-center overflow-hidden rounded-[12px] border border-white/35 bg-gradient-to-br from-[#13223b] via-[#0c1628] to-[#080f1d] shadow-[0_24px_60px_rgba(0,0,0,0.65)] will-change-transform"
+            className="absolute left-0 top-1/2 flex flex-col items-center justify-center overflow-hidden rounded-[12px] border border-white/35 bg-gradient-to-br from-[#13223b] via-[#0c1628] to-[#080f1d] shadow-[0_14px_34px_rgba(0,0,0,0.55)] will-change-transform"
             style={{
               width: CARD_W,
               height: item.h,
               transformOrigin: "center center",
+              backfaceVisibility: "hidden",
+              contain: "layout style paint",
               visibility: "hidden",
             }}
           >
@@ -259,6 +292,7 @@ const HeroSection = () => {
                 src={item.src}
                 alt={item.label}
                 draggable={false}
+                decoding="async"
                 className="h-full w-full select-none object-cover object-top"
               />
             ) : (
