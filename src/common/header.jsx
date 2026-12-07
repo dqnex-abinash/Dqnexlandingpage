@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import logo from "../assets/LOGO.png";
@@ -18,17 +18,39 @@ const Header = () => {
   );
   const [activeSection, setActiveSection] = useState("solutions");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const scrollLockRef = useRef(null);
 
   useEffect(() => {
+    const triggerY = HEADER_OFFSET + 120;
+
+    const clearLock = () => {
+      scrollLockRef.current = null;
+    };
+
     const handleScroll = () => {
       const y = window.scrollY;
       setIsScrolled(y > 24);
 
+      if (scrollLockRef.current) {
+        const { id, until } = scrollLockRef.current;
+        const targetEl = document.getElementById(id);
+        const reached =
+          targetEl &&
+          Math.abs(targetEl.getBoundingClientRect().top - HEADER_OFFSET) < 16;
+        if (!reached && Date.now() < until) {
+          return;
+        }
+        scrollLockRef.current = null;
+      }
+
       let current = "solutions";
+      let bestTop = -Infinity;
       for (const item of NAV_ITEMS) {
         const el = document.getElementById(item.id);
         if (!el) continue;
-        if (el.getBoundingClientRect().top <= HEADER_OFFSET + 120) {
+        const top = el.getBoundingClientRect().top;
+        if (top <= triggerY && top > bestTop) {
+          bestTop = top;
           current = item.id;
         }
       }
@@ -37,7 +59,13 @@ const Header = () => {
 
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener("wheel", clearLock, { passive: true });
+    window.addEventListener("touchstart", clearLock, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("wheel", clearLock);
+      window.removeEventListener("touchstart", clearLock);
+    };
   }, []);
 
   const scrollToSection = (e, id) => {
@@ -46,13 +74,18 @@ const Header = () => {
     e.preventDefault();
     const top =
       target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+    const isNavTab = NAV_ITEMS.some((item) => item.id === id);
+    if (isNavTab) {
+      scrollLockRef.current = { id, until: Date.now() + 900 };
+      setActiveSection(id);
+    }
     window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-    setActiveSection(id);
     setMobileOpen(false);
   };
 
   const handleLogoClick = () => {
     setMobileOpen(false);
+    scrollLockRef.current = { id: "solutions", until: Date.now() + 900 };
     setActiveSection("solutions");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
